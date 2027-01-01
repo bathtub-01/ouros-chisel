@@ -114,6 +114,7 @@ class DrfHeap extends Module {
     // ============ gc signals =============
     val free_addr          = Flipped(Decoupled(Addr))
     val dealloc_addr       = Decoupled(Addr)
+    val forward_redex      = Output(Bool())
     val free_addr_feedback = Output(Addr)
     val gc_heap_read_addr  = Flipped(Valid(Addr))
     val gc_heap_read       = Valid(AppV)
@@ -607,6 +608,7 @@ class DrfHeap extends Module {
         when(canForward) {
           // The singleton unique PTR is only an indirection.  Forward the
           // target on the current stack and reclaim its old heap cell.
+          io.forward_redex      := true.B
           io.dealloc_addr.valid := true.B
         }.otherwise {
           pushTarget(false.B)
@@ -676,6 +678,7 @@ class DrfHeap extends Module {
   regSubMask            := false.B
   io.free_addr_feedback := regFreeAddr.bits
   io.free_addr.ready    := needSplit || !regFreeAddr.valid
+  io.forward_redex      := false.B
   io.dealloc_addr.valid := false.B
   io.dealloc_addr.bits  := regAddr
   regGCGranted          := false.B

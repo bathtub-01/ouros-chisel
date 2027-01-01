@@ -267,6 +267,10 @@ class Ouros(program: ProgramImage) extends Module {
   gc.io.monitor_io           := ioUnit.io.pending
   gc.io.monitor.valid        := reducr.io.out_spine.valid
   gc.io.monitor.bits         := reducr.io.out_spine.bits
+  // Sample the reclaimed address alongside the App, before the deallocation queue.
+  gc.io.monitor_forward.valid := dheap.io.forward_redex
+  gc.io.monitor_forward.bits  := dheap.io.out_main.bits
+  gc.io.monitor_forward_addr  := dheap.io.dealloc_addr.bits
   gc.io.monitor_drf.valid    := dheap.io.out_big_drf.valid
   gc.io.monitor_drf.bits     := dheap.io.out_big_drf.bits.app(0)
   gc.io.monitor_drf_id       := dheap.io.out_main.bits.stack_idx

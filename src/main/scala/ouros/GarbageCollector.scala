@@ -44,6 +44,8 @@ class GarbageCollector extends Module {
     val monitor_io     = Flipped(Valid(new ActiveApp))
     val monitor_drf    = Flipped(Valid(new Atom))
     val monitor_drf_id = Input(UInt(log2Ceil(maxThreads).W))
+    val monitor_forward = Flipped(Valid(new ActiveApp))
+    val monitor_forward_addr = Input(Addr)
     // ============ non-essential ports ===================
     val inject      = Input(Bool())
     val inject_addr = Input(Addr)
@@ -329,6 +331,16 @@ class GarbageCollector extends Module {
       regMonitors(io.monitor_drf_id).bits(0) := io.monitor_drf.bits
     }
 
+    // Keep the forwarded App's children live if marking starts before
+    // the next reducer spine. Only replace the exact singleton unique PTR.
+    when(io.monitor_forward.valid) {
+      val forwarded = io.monitor_forward.bits
+      val root = regMonitors(forwarded.stack_idx)
+      val ptr = makePtr(true.B, io.monitor_forward_addr)
+      when(root.valid && root.bits(0).asUInt === ptr.asUInt && root.bits(1).isNop()) {
+        root.bits := forwarded.app
+      }
+    }
     when(io.monitor.valid) {
       regMonitors(io.monitor.bits.stack_idx).valid := true.B
       regMonitors(io.monitor.bits.stack_idx).bits  := io.monitor.bits.app
